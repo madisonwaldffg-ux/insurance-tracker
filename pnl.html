@@ -3201,6 +3201,12 @@
 
   function onAuthed(user) {
     cloudUser = user;
+    // A different person signing in on this device never inherits the last one's data.
+    try {
+      var owner = localStorage.getItem(OWNER_KEY), email = (user.email || "").toLowerCase();
+      if (owner && email && owner !== email) { state = seedState(); localStorage.removeItem(STORE_KEY); }
+      if (email) localStorage.setItem(OWNER_KEY, email);
+    } catch (e) {}
     $("authGate").classList.remove("show");
     $("acctBox").classList.add("show");
     $("acctEmail").textContent = user.email || "";
@@ -3214,14 +3220,23 @@
     cloudPull().catch(function () { setSyncPill("Sync error", "err"); }).then(function () { afterBoot(); fetchActivity(); loadMembership(); });
   }
 
+  // Only an explicit "Log out" click clears this device. A sign-out forced by the
+  // server (expired session, banned or deleted account, switched database) keeps
+  // the local copy, so it can be re-synced instead of lost.
+  var explicitLogout = false;
+  var OWNER_KEY = "insurance-pnl-owner";      // email the local copy belongs to
   function onSignedOut() {
     if (window.HubBranding) HubBranding.clear();
     cloudUser = null;
     $("acctBox").classList.remove("show");
     setSyncPill("", "");
-    // clear this device so the next person who logs in can't see prior data
-    state = seedState();
-    localStorage.removeItem(STORE_KEY);
+    if (explicitLogout) {
+      // clear this device so the next person who logs in can't see prior data
+      state = seedState();
+      localStorage.removeItem(STORE_KEY);
+      try { localStorage.removeItem(OWNER_KEY); } catch (e) {}
+    }
+    explicitLogout = false;
     render();
     $("authGate").classList.add("show");
     setAuthMode("signin");
@@ -3248,7 +3263,7 @@
         // the signed-in case is handled by onAuthStateChange below
       });
     });
-    $("logoutBtn").addEventListener("click", function () { sb.auth.signOut(); });
+    $("logoutBtn").addEventListener("click", function () { explicitLogout = true; sb.auth.signOut(); });
 
     sb.auth.onAuthStateChange(function (_evt, session) {
       if (session && session.user) { if (!cloudUser) onAuthed(session.user); }
