@@ -17,8 +17,8 @@
 <script>
   // ===== Cloud sync config (shared across the hub) =====
   window.HUB_CLOUD = {
-    url: "https://bdydjbfuocxoaodeesgw.supabase.co",
-    anonKey: "sb_publishable_azBoNPTEiiW0YvgWCakh3A_VzZjCdIT",
+    url: "https://wbrsgymqarqvybfcobzk.supabase.co",
+    anonKey: "sb_publishable_i5bZOF3VsDkqzpLmhzN_fA_BN-4-Oei",
     // Set to true to hide self-signup (accounts then created by the owner in Supabase)
     inviteOnly: false
   };
@@ -487,10 +487,13 @@
     setSyncPill("Loading…", "saving");
     cloudPull().catch(function () { setSyncPill("Sync error", "err"); }).then(function () { updateThemeBtn(); render(); });
   }
+  // Only an explicit "Log out" click clears this device; a server-side sign-out keeps the copy.
+  var explicitLogout = false;
   function onSignedOut() {
     if (window.HubBranding) HubBranding.clear();
     cloudUser = null; $("acctBox").classList.remove("show"); setSyncPill("", "");
-    state = seedState(); localStorage.removeItem(STORE_KEY); render();
+    if (explicitLogout) { state = seedState(); localStorage.removeItem(STORE_KEY); }
+    explicitLogout = false; render();
     $("authGate").classList.add("show"); setAuthMode("signin");
   }
   function initCloud() {
@@ -506,7 +509,7 @@
         if (authMode === "signup" && res.data && !res.data.session) { $("authErr").textContent = "Account created — check your email to confirm, then log in."; setAuthMode("signin"); }
       });
     });
-    $("logoutBtn").addEventListener("click", function () { sb.auth.signOut(); });
+    $("logoutBtn").addEventListener("click", function () { explicitLogout = true; sb.auth.signOut(); });
     sb.auth.onAuthStateChange(function (_e, session) { if (session && session.user) { if (!cloudUser) onAuthed(session.user); } else if (cloudUser !== null) onSignedOut(); });
     sb.auth.getSession().then(function (res) { var s = res.data && res.data.session; if (s && s.user) onAuthed(s.user); else $("authGate").classList.add("show"); });
   }
