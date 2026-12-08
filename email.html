@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>App Submitted Email</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: two-pane workbench. Left = case file (inputs). Right = the letter, set like a sheet of paper. Stacks on phones. */
+:root{
+  --bg:#eef1ef; --panel:#ffffff; --sheet:#fffffe; --ink:#16231f; --muted:#5b6a65; --line:#d5ddd9;
+  --accent:#1d5c4a; --accent-ink:#ffffff; --accent-soft:#dcebe5; --warn:#8a5a12; --warn-soft:#f6ecd8;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111816; --panel:#18211e; --sheet:#1c2622; --ink:#e4ece8; --muted:#97a8a1; --line:#2c3a35;
+  --accent:#6fc3a5; --accent-ink:#0d1a16; --accent-soft:#1f3a31; --warn:#e3b665; --warn-soft:#3a2f1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111816; --panel:#18211e; --sheet:#1c2622; --ink:#e4ece8; --muted:#97a8a1; --line:#2c3a35;
+  --accent:#6fc3a5; --accent-ink:#0d1a16; --accent-soft:#1f3a31; --warn:#e3b665; --warn-soft:#3a2f1a; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:20px}
+header h1{font-family:var(--display);font-size:clamp(1.5rem,3vw,2rem);margin:0;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:18px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+legend{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:4px;font-size:.85rem;font-weight:600;min-width:0}
+input,select,textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:60px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-size:.85rem;font-weight:600;padding:7px;border:0;background:var(--bg);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.checks{display:grid;gap:6px}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:.9rem}
+.check input{width:auto;margin-top:4px}
+.hint{font-size:.8rem;color:var(--muted);font-weight:400}
+.prodnote{font-size:.82rem;background:var(--accent-soft);border-radius:6px;padding:8px 10px;color:var(--ink)}
+.prodnote b{font-family:var(--mono);font-weight:500;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);display:block}
+.right{display:grid;gap:12px;min-width:0;position:sticky;top:max(12px,env(safe-area-inset-top,0px))}
+@media (max-width:880px){.right{position:static}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-weight:600;font-size:.9rem;padding:8px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.toast{font-family:var(--mono);font-size:.78rem;color:var(--accent)}
+.subject{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;gap:10px;align-items:baseline;min-width:0}
+.subject span{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex:none}
+.subject strong{min-width:0;overflow-wrap:anywhere}
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:clamp(18px,4vw,40px);box-shadow:0 1px 0 var(--line),0 12px 30px -18px rgba(0,0,0,.25);min-width:0;overflow-wrap:anywhere;max-width:72ch}
+.sheet p{margin:0 0 12px}
+.sheet h3{font-family:var(--mono);font-weight:500;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:22px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.sheet table{border-collapse:collapse;width:100%;font-size:.95rem}
+.sheet td{padding:5px 0;vertical-align:top;border-bottom:1px dotted var(--line)}
+.sheet td:first-child{color:var(--muted);width:42%;padding-right:12px}
+.sheet td:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.sheet ul,.sheet ol{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
+.blank{background:var(--warn-soft);color:var(--warn);border-radius:3px;padding:0 4px;font-weight:600}
+.sig{margin-top:18px;white-space:pre-line}
+.mortbox{display:grid;gap:8px;background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+.mortbox[hidden],.row[hidden],#customBox[hidden],label[hidden]{display:none}
+.mortlbl{font-size:.85rem;font-weight:600}
+.mortbox .seg button{background:var(--panel)}
+.mortbox .seg button[aria-pressed="true"]{background:var(--accent)}
+.mortbox input[readonly]{background:transparent;border-style:dashed}
+.dealbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.dealbar .back{font-weight:600;color:var(--accent);text-decoration:none;align-self:center}
+.dealpick{flex:1 1 320px;max-width:560px}
+.dealbar .hint{align-self:center}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="dealbar">
+    <a class="back" href="pnl.html">&larr; Deals &amp; PNL</a>
+    <label class="dealpick">Fill from deal <select id="dealPick"><option value="">Loading your deals…</option></select></label>
+    <span class="hint" id="dealSrc"></span>
+  </div>
+  <header>
+    <h1>App Submitted Email</h1>
+    <p>Pick the carrier and product, fill in the case, and the email writes itself with that plan's benefit structure, underwriting steps and riders. Highlighted text means a field is still blank.</p>
+  </header>
+
+  <div class="grid">
+    <form class="panel" id="f" autocomplete="off">
+      <fieldset>
+        <legend>Status</legend>
+        <div class="seg" role="group" aria-label="Application status">
+          <button type="button" id="st-pending" aria-pressed="true">Submitted, pending</button>
+          <button type="button" id="st-approved" aria-pressed="false">Approved</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Carrier &amp; product</legend>
+        <label>Carrier <select id="carrier"></select></label>
+        <label>Product <select id="product"></select></label>
+        <div id="customBox" class="row" hidden>
+          <label>Carrier name <input id="cCarrier" placeholder="e.g. Ethos"></label>
+          <label>Product name <input id="cProduct" placeholder="e.g. Term 20"></label>
+          <label>Coverage type
+            <select id="cType">
+              <option value="term">Level term</option><option value="term_rop">Term with return of premium</option>
+              <option value="wl">Whole life (level)</option><option value="wl_graded">Whole life (graded)</option>
+              <option value="gi">Guaranteed issue</option><option value="iul">Indexed UL</option>
+              <option value="ul">Universal life</option><option value="ad">Accidental death</option>
+            </select></label>
+          <label>Underwriting
+            <select id="cUw">
+              <option value="si">Simplified issue</option><option value="pos">Point-of-sale decision</option>
+              <option value="accel">Accelerated</option><option value="full">Fully underwritten</option><option value="gi">Guaranteed issue</option>
+            </select></label>
+        </div>
+        <div class="prodnote" id="prodnote"></div>
+        <div class="row">
+          <label id="termLbl">Term length (years) <input id="term" inputmode="numeric"></label>
+          <label>Rate class <input id="rclass" placeholder="e.g. Standard NT"></label>
+        </div>
+        <div id="riderBox" class="checks"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Client &amp; policy</legend>
+        <div class="row">
+          <label>Client first name <input id="first"></label>
+          <label>Beneficiary <input id="bene" placeholder="Name (relationship)"></label>
+        </div>
+        <div class="row">
+          <label id="faceLbl">Death benefit ($) <input id="face" inputmode="decimal"></label>
+          <label>Monthly premium ($) <input id="prem" inputmode="decimal"></label>
+        </div>
+        <div class="row">
+          <label>First draft date <input id="draft" type="date"></label>
+          <label>Ongoing draft day <input id="day" placeholder="e.g. 3rd"></label>
+        </div>
+        <div class="row">
+          <label>App / policy # <input id="polno"></label>
+          <label>Purpose
+            <select id="purpose">
+              <option value="mortgage">Mortgage protection</option><option value="fe">Final expenses</option>
+              <option value="income">Income protection</option><option value="legacy">Legacy / cash value</option><option value="">Don't mention</option>
+            </select></label>
+        </div>
+        <div id="mortBox" class="mortbox">
+          <span class="mortlbl">Which mortgage plan did they choose?</span>
+          <div class="seg" role="group" aria-label="Mortgage plan">
+            <button type="button" id="mp-payoff" aria-pressed="true">Pay off the mortgage</button>
+            <button type="button" id="mp-equity" aria-pressed="false">Equity protection</button>
+          </div>
+          <div class="row" id="payoffRow">
+            <label>Mortgage balance ($) <input id="mBal" inputmode="decimal" placeholder="e.g. 280000"></label>
+            <label>Option they picked
+              <select id="mPct"><option value="100">100% payoff</option><option value="75">75% payoff</option><option value="50">50% payoff</option><option value="">Don't mention %</option></select></label>
+          </div>
+          <div class="row" id="equityRow" hidden>
+            <label>Monthly mortgage payment ($) <input id="mPay" inputmode="decimal" placeholder="e.g. 1450"></label>
+            <label>Months it covers <input id="mMonths" readonly placeholder="fills in"></label>
+          </div>
+          <span class="hint" id="mortHint"></span>
+        </div>
+        <label>Personal note (optional) <textarea id="note" placeholder="Shows right after the opening line"></textarea></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Include</legend>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="xSec" checked> Security reminder (only deal with me)</label>
+          <label class="check"><input type="checkbox" id="xRepl"> Replacing existing coverage (don't cancel yet)</label>
+          <label class="check"><input type="checkbox" id="xEmerg" checked> Ask for 2 emergency contacts</label>
+          <label class="check"><input type="checkbox" id="xRef" checked> Referral program</label>
+          <label class="check"><input type="checkbox" id="xCs"> Carrier customer service number</label>
+        </div>
+        <label id="csLbl" hidden>Carrier customer service # <input id="cs"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your signature <span class="hint">(remembered on this device)</span></legend>
+        <div class="row">
+          <label>Name <input id="aName"></label>
+          <label>Title <input id="aTitle"></label>
+        </div>
+        <div class="row">
+          <label>Direct cell <input id="aPhone" inputmode="tel"></label>
+          <label>Email <input id="aEmail" inputmode="email"></label>
+        </div>
+        <label>Agency (optional) <input id="aAgency"></label>
+        <label>Referral reward <input id="refAmt"></label>
+      </fieldset>
+    </form>
+
+    <section class="right" aria-label="Email preview">
+      <div class="bar">
+        <div class="btns">
+          <button class="btn" type="button" id="copyBody">Copy email</button>
+          <button class="btn ghost" type="button" id="copySubj">Copy subject</button>
+        </div>
+        <span class="toast" id="toast" role="status"></span>
+      </div>
+      <div class="subject"><span>Subject</span><strong id="subjOut"></strong></div>
+      <article class="sheet" id="out"></article>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ---------- Product library (from the carrier guides in this project) ---------- */
+const GEN_GRADED = "If death is from natural causes during the first two policy years, the policy pays a limited benefit instead of the full death benefit (your policy spells out the exact amount)";
+const C = {
+ "American Amicable": {products:[
+  {n:"Home Protector", t:"term", uw:"pos", terms:[15,20,25,30], riders:["Terminal illness benefit","Critical illness benefit","Chronic illness benefit","Accidental death benefit","Disability income rider","Waiver of premium for unemployment","Children's insurance rider"], note:"15–30 yr term, ages 20–65. Point-of-sale decision. ROP versions available."},
+  {n:"Home Protector ROP", t:"term_rop", uw:"pos", terms:[20,25,30], riders:["Terminal illness benefit","Critical illness benefit","Chronic illness benefit","Accidental death benefit"], note:"20/25/30 yr term with return of premium."},
+  {n:"Term Made Simple", t:"term", uw:"pos", terms:[10,15,20,30], riders:["Terminal illness benefit","Critical illness benefit","Chronic illness benefit","Accidental death benefit","Disability income rider","Waiver of premium for unemployment"], note:"10–30 yr term, $50k–$500k."},
+  {n:"Easy Term", t:"term", uw:"pos", terms:[10,20,30], riders:["Terminal illness benefit","Critical illness benefit","Chronic illness benefit","Accidental death benefit","Disability income rider","Waiver of premium for unemployment"], note:"10/20/30 yr term; 20/30 ROP available."},
+  {n:"SafeCare Term", t:"term", uw:"pos", terms:[10,15,20,30], riders:["Terminal illness benefit","Critical illness benefit","Chronic illness benefit","Accidental death benefit","Disability income rider"], note:"Level term to age 95. PHI on all applicants 65+."},
+  {n:"Survivor Protector", t:"term_dec", uw:"pos", terms:[15,20,25,30], faceLbl:"Monthly income benefit ($)", riders:["Terminal illness benefit","Accidental death benefit","Waiver of premium"], note:"Decreasing term that pays a monthly income benefit. Enter the monthly benefit as the face amount."},
+  {n:"Security Protector", t:"term", uw:"pos", terms:[20,30], riders:["Accidental death benefit"], note:"20/30 yr term with an accidental death benefit built in."},
+  {n:"Final Expense – Immediate Benefit", t:"wl", uw:"pos", riders:["Terminal illness benefit","Confined care benefit","Nursing home waiver of premium","Accidental death benefit","Children's / grandchildren's rider"], note:"Ages 50–85. Level death benefit from day one."},
+  {n:"Final Expense – Graded Death Benefit", t:"wl_graded", uw:"pos", graded:GEN_GRADED, note:"Ages 50–85, max $25k."},
+  {n:"Final Expense – Return of Premium", t:"wl_graded", uw:"pos", graded:"If death is from natural causes during the first two policy years, the policy returns the premiums paid (plus any interest described in your policy) instead of the full death benefit", note:"Ages 50–85, max $25k. ROP plan."},
+  {n:"Express UL", t:"ul", uw:"pos", riders:["Terminal illness benefit","Accidental death benefit","Disability income rider","Waiver of premium"], note:"UL, ages 15–75, $25k–$500k, 15-yr guarantee."},
+  {n:"Intelligent Choice IUL", t:"iul", uw:"pos", riders:["Terminal illness benefit","Chronic illness benefit","Critical illness benefit","Accidental death benefit"], note:"IUL, ages 18–75, $25k–$500k, Standard thru Table 4."},
+  {n:"Security Solution", t:"wl", uw:"pos", riders:["Terminal illness benefit","Chronic illness benefit","Critical illness benefit","Accidental death benefit","Paid-up additions rider"], note:"Participating whole life, $25k–$500k."}
+ ]},
+ "Mutual of Omaha": {cs:"1-800-775-6000", products:[
+  {n:"Term Life Express", t:"term", uw:"si", terms:[10,15,20,30], riders:["Living benefit riders (terminal, chronic and critical illness)","Accidental death benefit","Dependent children's rider"], extra:"You can convert this policy to permanent coverage after policy year two, without new health questions, through the end of the level term period (subject to the age limit in your policy).", note:"10–30 yr term, $25k–$550k. Convertible after year 2."},
+  {n:"Term Life Answers", t:"term", uw:"full", terms:[10,15,20,30], riders:["Accelerated death benefit","Accidental death benefit","Dependent children's rider"], note:"Fully underwritten term."},
+  {n:"IUL Express", t:"iul", uw:"si", riders:["Living benefit riders (terminal, chronic and critical illness)","Accidental death benefit","Dependent children's rider"], note:"Simplified IUL, ages 18–75, $25k–$550k."},
+  {n:"Living Promise – Level Benefit", t:"wl", uw:"si", riders:["Accelerated death benefit"], note:"Ages 45–85, $2k–$50k. No reduction in early years."},
+  {n:"Living Promise – Graded Benefit", t:"wl_graded", uw:"si", graded:GEN_GRADED, note:"Ages 45–80, $2k–$20k."},
+  {n:"Guaranteed Advantage (Accidental Death)", t:"ad", uw:"gi", riders:["Return of premium rider"], note:"Accidental death only, ages 18–70, $50k–$500k."},
+  {n:"Children's Whole Life", t:"wl", uw:"si", note:"14 days–17 yrs, $5k–$50k."}
+ ]},
+ "Kansas City Life": {products:[
+  {n:"Signature Term Express", t:"term", uw:"si", terms:[10,15,20,30], riders:["Accelerated death benefit (terminal, critical and chronic illness)","Waiver of premium for unemployment","Waiver of premium for residential damage","Waiver of premium","Accidental death benefit"], note:"Simplified term built for mortgage protection."},
+  {n:"Signature Term Express ROP", t:"term_rop", uw:"si", terms:[20,25,30], rop:"At the end of the initial term, the policy's cash value equals the basic premiums you paid, assuming no policy changes", riders:["Accelerated death benefit (terminal, critical and chronic illness)","Waiver of premium for unemployment","Waiver of premium for residential damage","Waiver of premium"], note:"ROP 20/25/30."},
+  {n:"Term (fully underwritten)", t:"term", uw:"full", terms:[10,15,20,30], note:"Accelerated UW available for healthier risks."}
+ ]},
+ "SBLI": {products:[{n:"Term", t:"term", uw:"accel", terms:[10,15,20,25,30], note:"Accelerated UW; labs/APS for cause."}]},
+ "Quility Term Plus (Legal & General)": {products:[{n:"Quility Term Plus", t:"term", uw:"accel", terms:[10,15,20,25,30], note:"~70% instant decisions. No table ratings."}]},
+ "Banner Life": {products:[{n:"OPTerm", t:"term", uw:"accel", terms:[10,15,20,25,30,35,40], note:"Accelerated / full UW term."}]},
+ "Corebridge (American General)": {products:[{n:"Term Life", t:"term", uw:"accel", terms:[10,15,20,25,30,35], note:"Automated UW with exam/APS by age and amount."}]},
+ "Transamerica": {products:[
+  {n:"FE Express Solution", t:"wl", uw:"pos", riders:["Concierge Planning Rider (funeral concierge and legacy planning, no added cost)","Accelerated death benefit with nursing home benefit"], extra:"Your plan also includes Transamerica's Concierge Planning benefit at no extra cost, which gives your family funeral concierge help and legacy planning tools when they need them.", note:"Final expense WL, level benefit day one. Ages 18–85; $5k–$100k (ages 76–85 max $25k). Real-time decision. Nursing home rider not in CA/FL. Not in NY."},
+  {n:"Graded FE Express Solution", t:"wl_graded", uw:"pos", graded:"If death is from natural causes during the first two policy years, the policy pays 110% of the premiums received. If death is from an accident, the full death benefit is paid", riders:["Concierge Planning Rider (funeral concierge and legacy planning, no added cost)"], extra:"Your plan also includes Transamerica's Concierge Planning benefit at no extra cost, which gives your family funeral concierge help and legacy planning tools when they need them.", note:"Graded WL, ages 18–80, $5k–$25k. 110% ROP in years 1–2; accidental death pays in full. Not in NY."},
+  {n:"Term Life", t:"term", uw:"full", terms:[10,15,20,25,30], note:"Transamerica orders all UW requirements; paramed when needed."}
+ ]},
+ "Foresters": {products:[
+  {n:"Your Term", t:"term", uw:"full", terms:[10,15,20,25,30], note:"Fully UW with non-medical option. Fraternal member benefits."},
+  {n:"Strong Foundation", t:"wl", uw:"si", note:"Simplified WL, knockout app."},
+  {n:"PlanRight – Preferred / Standard", t:"wl", uw:"si", note:"Final expense WL, level benefit."},
+  {n:"PlanRight – Basic", t:"wl_graded", uw:"si", graded:GEN_GRADED, note:"Graded 'Basic' tier."},
+  {n:"Advantage Plus II", t:"wl", uw:"full", note:"Participating whole life."},
+  {n:"SMART UL", t:"iul", uw:"full", note:"IUL with living benefits."}
+ ]},
+ "F&G": {cs:"888-513-8797", products:[
+  {n:"Quantum IUL", t:"iul", uw:"accel", riders:["Terminal illness rider","Chronic illness rider","Critical illness rider","Overloan protection"], note:"Ages 0–60, $50k–$1M. Phone interview for cause."},
+  {n:"Everlast IUL", t:"iul", uw:"accel", note:"Exam-free 0–60 to $5M."},
+  {n:"Pathsetter IUL", t:"iul", uw:"accel", note:"Exam-free 0–60 to $5M, min $50k."}
+ ]},
+ "Royal Neighbors of America": {products:[
+  {n:"Jet Term Life", t:"term", uw:"accel", terms:[10,15,20,30], note:"Accelerated UW 18–60, MIB + MVR + Rx. Fully UW 61–65."},
+  {n:"Ensured Legacy – Simplified Issue WL", t:"wl", uw:"si", note:"Ages 50–85, $5k–$40k."},
+  {n:"Ensured Legacy – Graded Death Benefit", t:"wl_graded", uw:"si", graded:GEN_GRADED, note:"Ages 50–85, $5k–$20k."},
+  {n:"Ensured Legacy – Guaranteed Issue", t:"gi", uw:"gi", graded:GEN_GRADED, note:"Ages 50–80, $3k–$10k. No medical questions."}
+ ]},
+ "United Home Life": {products:[
+  {n:"Simple Term 20", t:"term", uw:"si", terms:[20], riders:["Waiver of premium","Child rider","Accidental death benefit","Terminal illness benefit"], note:"Built-in Table 4."},
+  {n:"Simple Term 30", t:"term", uw:"si", terms:[30], riders:["Waiver of premium","Child rider","Accidental death benefit","Terminal illness benefit"], note:"Built-in Table 4."},
+  {n:"Simple Term 20 ROP", t:"term_rop", uw:"si", terms:[20], rop:"At the end of the 20 years, you receive back a percentage of the annual premiums you paid (80% or 100%, depending on your age and coverage amount, as shown in your policy)", riders:["Child rider","Terminal illness benefit"], note:"ROP is 80% or 100% of 20 annual premiums by band."},
+  {n:"Simple Term 20 DLX", t:"term", uw:"si", terms:[20], riders:["Child rider","Accidental death benefit","Terminal illness benefit"], note:"Built-in Table 8. OK for insulin-dependent diabetics."},
+  {n:"Provider Whole Life", t:"wl", uw:"si", riders:["Waiver of premium","Child rider","Terminal illness benefit","Common carrier accidental death benefit","Life-threatening cancer accelerated benefit"], note:"Ages 0–80, $10k–$150k. Level benefit."},
+  {n:"Express Issue Deluxe", t:"wl", uw:"si", riders:["Child rider","Accidental death benefit","Terminal illness benefit"], note:"Immediate death benefit. Built-in Table 8."},
+  {n:"Express Issue Premier", t:"wl", uw:"si", riders:["Child rider","Accidental death benefit","Terminal illness benefit"], note:"Immediate death benefit. Built-in Table 4."},
+  {n:"Express Issue Whole Life (Graded)", t:"wl_graded", uw:"si", graded:"If death is from natural causes in policy year 1, the policy pays a refund of premiums paid plus 12% interest; in policy year 2, a refund of premiums plus 24% interest. If death is from an accident during the first two years, the full death benefit is paid", note:"Ages 25–80, $2k–$25k. Built-in Table 16."},
+  {n:"Conditionally Guaranteed Whole Life", t:"gi", uw:"gi", graded:"If death is from natural causes during the first two policy years, the policy pays a refund of premiums paid plus 8% interest. If death is from an accident during the first two years, the full death benefit is paid", note:"Ages 40–75, $5k–$25k. No health questions."},
+  {n:"Protector AD", t:"ad", uw:"gi", extra:"Your accidental death benefit increases each year and doubles by the end of policy year 20, and the plan includes a return of premium feature.", note:"Accidental death, ages 18–60. One UW question."}
+ ]},
+ "American Home Life (Patriot Series)": {products:[
+  {n:"Patriot – Preferred / Standard", t:"wl", uw:"si", note:"Final expense WL, level benefit."},
+  {n:"Patriot – Modified", t:"wl_graded", uw:"si", graded:GEN_GRADED, note:"Modified benefit tier."}
+ ]},
+ "Liberty Bankers": {products:[
+  {n:"SIMPL – Preferred / Standard", t:"wl", uw:"si", note:"Ages 18–80, $3k–$30k. PreCheck instant UW."},
+  {n:"Modified Whole Life (MWL)", t:"wl_graded", uw:"si", graded:GEN_GRADED, note:"Modified tier."}
+ ]},
+ "Baltimore Life": {products:[{n:"Silver Guard", t:"wl", uw:"pos", note:"Full death benefit day one. INSpeed NOW instant decision."}]},
+ "CICA Life": {cs:"512-837-7100", products:[
+  {n:"Standard Issue Whole Life", t:"wl", uw:"si", extra:"There are no height or weight restrictions and no medical exam, and the benefit is paid directly to your beneficiary.", note:"Full coverage day one, ages 0–85, up to $30k."},
+  {n:"Guaranteed Issue Whole Life", t:"gi", uw:"gi", graded:"If death is from natural causes during the first two policy years, the policy returns 110% of the premiums paid", note:"Graded: 110% ROP in years 1–2."}
+ ]},
+ "Other carrier": {products:[{n:"Custom", t:"term", uw:"si", custom:true, note:"Type the carrier and product, then pick the coverage and underwriting type."}]}
+};
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const B = (v, ph) => (v && String(v).trim()) ? esc(String(v).trim()) : `<span class="blank">[${ph}]</span>`;
+function money(v, dec){ const n = parseFloat(String(v).replace(/[^0-9.]/g,"")); if(isNaN(n)) return ""; return "$" + n.toLocaleString("en-US",{minimumFractionDigits:dec?2:0, maximumFractionDigits:dec?2:0}); }
+function niceDate(v){ if(!v) return ""; const [y,m,d] = v.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}); }
+let status = "pending";
+let mplan = "payoff", mplanTouched = false;   // mortgage plan: "payoff" or "equity"
+function num(v){ const n = parseFloat(String(v||"").replace(/[^0-9.]/g,"")); return isNaN(n) ? null : n; }
+function setPlan(p, byUser){
+  mplan = p; if (byUser) mplanTouched = true;
+  $("mp-payoff").setAttribute("aria-pressed", p==="payoff"); $("mp-equity").setAttribute("aria-pressed", p==="equity");
+  $("payoffRow").hidden = p!=="payoff"; $("equityRow").hidden = p!=="equity";
+}
+function monthsCovered(){
+  const face = num($("face").value), pay = num($("mPay").value);
+  return face && pay ? Math.floor(face / pay) : null;
+}
+function monthsPhrase(m){
+  if (!m) return "";
+  const yrs = m >= 18 ? ` (about ${Math.round(m/12*2)/2} years)` : "";
+  return `${m} month${m===1?"":"s"}${yrs}`;
+}
+
+/* ---------- selects ---------- */
+Object.keys(C).forEach(k => $("carrier").add(new Option(k,k)));
+function fillProducts(){
+  const ps = C[$("carrier").value].products; $("product").innerHTML = "";
+  ps.forEach((p,i) => $("product").add(new Option(p.n,i)));
+}
+function prod(){ return C[$("carrier").value].products[$("product").value]; }
+function onProduct(){
+  const p = prod(), c = C[$("carrier").value];
+  $("customBox").hidden = !p.custom;
+  $("prodnote").innerHTML = `<b>From your guides</b>${esc(p.note||"")}`;
+  $("cs").value = c.cs || "";
+  $("xCs").checked = !!c.cs;
+  const t = type();
+  $("termLbl").hidden = !t.startsWith("term");
+  if (p.terms && !p.terms.includes(parseInt($("term").value))) $("term").value = p.terms[p.terms.length>1 ? p.terms.length-1 : 0];
+  $("faceLbl").firstChild.nodeValue = (p.faceLbl || "Death benefit ($)") + " ";
+  if (!mplanTouched) setPlan(t.startsWith("term") ? "payoff" : "equity");
+  const rb = $("riderBox"); rb.innerHTML = "";
+  if (p.riders && p.riders.length){
+    rb.insertAdjacentHTML("beforeend", `<span class="hint">Riders on this policy (check the ones you added)</span>`);
+    p.riders.forEach((r,i) => rb.insertAdjacentHTML("beforeend", `<label class="check"><input type="checkbox" id="r${i}" data-r="${esc(r)}"> ${esc(r)}</label>`));
+  }
+  render();
+}
+function type(){ const p = prod(); return p.custom ? $("cType").value : p.t; }
+function uw(){ const p = prod(); return p.custom ? $("cUw").value : p.uw; }
+function carrierName(){ const p = prod(); return p.custom ? ($("cCarrier").value.trim() || "") : $("carrier").value.replace(/ \(.*\)$/,""); }
+function productName(){ const p = prod(); return p.custom ? ($("cProduct").value.trim() || "") : p.n; }
+
+/* ---------- copy blocks ---------- */
+function coverageLabel(t, term){
+  return {term:`${term||"__"}-year level term`, term_rop:`${term||"__"}-year term with return of premium`, term_dec:`${term||"__"}-year decreasing term with monthly income`,
+    wl:"Permanent whole life (level benefit)", wl_graded:"Permanent whole life (graded benefit)", gi:"Guaranteed issue whole life",
+    iul:"Indexed universal life (permanent)", ul:"Universal life (permanent)", ad:"Accidental death"}[t];
+}
+function benefitParas(t, p, face, term, bene){
+  const F = face || B("","death benefit"), T = term || B("","term");
+  const paidUp = "Your coverage is in full force as soon as your first premium drafts.";
+  const wlBase = `This is permanent whole life insurance. It doesn't expire as long as premiums are paid, your premium is locked in and will never go up, and your death benefit will never go down. It also builds cash value over time.`;
+  switch(t){
+    case "term": return [`This is ${T}-year level term coverage. Your premium stays the same for all ${T} years, and your ${F} death benefit stays level for that entire period. ${paidUp}`, `If something happens to you, ${bene} would receive ${F} as a lump sum, generally income-tax-free.`];
+    case "term_rop": return [`This is ${T}-year level term coverage with a return of premium feature. Your premium and your ${F} death benefit both stay level for the full ${T} years. ${paidUp}`, `${esc(p.rop || "If you keep the policy for the full term, you get back the premiums you paid, as described in your policy")}. So if you outlive the policy, the money you put in comes back to you.`];
+    case "term_dec": return [`This is ${T}-year decreasing term coverage built to protect your home. Instead of one lump sum, it pays ${bene} a monthly income benefit of ${F} to help keep up with the mortgage and household bills. The coverage is designed to step down over the term as your mortgage balance goes down. ${paidUp}`];
+    case "wl": return [`${wlBase} Your full ${F} death benefit is in place from the day your first premium drafts, with no waiting period.`];
+    case "wl_graded": return [wlBase, `This plan has a graded death benefit in the first two policy years. ${esc(p.graded || GEN_GRADED)}. Starting in policy year three, the full ${F} is payable for any cause.`];
+    case "gi": return [`This is guaranteed issue whole life. There were no health questions to qualify, your premium will never go up, and your coverage never expires as long as premiums are paid.`, `The death benefit is graded for the first two policy years. ${esc(p.graded || GEN_GRADED)}. Starting in policy year three, the full ${F} is payable for any cause.`];
+    case "iul": return [`This is indexed universal life: permanent coverage with a ${F} death benefit that also builds cash value. The interest credited to your cash value is tied to the performance of a market index, but your money isn't invested in the market directly, so a down year in the index won't produce a negative interest credit.`, `Paying the planned premium each month keeps your coverage and cash value on track, as shown in your illustration.`];
+    case "ul": return [`This is universal life insurance: permanent coverage with a ${F} death benefit and a flexible premium. Paying the planned premium keeps your coverage guaranteed for the period shown in your policy. ${paidUp}`];
+    case "ad": return [`This is an accidental death policy with a ${F} benefit. It pays if death is the result of a covered accident. It does not pay for death from illness or natural causes, so it works best alongside your other life coverage.`];
+  }
+}
+function nextSteps(u, car, prem, draftTxt, day){
+  const C = car || B("","carrier");
+  const decision = {
+    pos:`${C} usually decides quickly. If they need anything else, I'll walk you through it.`,
+    si:`${C} usually decides in 24–48 hours. If they need a phone interview or doctor's records, I'll let you know.`,
+    accel:`Most applications are approved with no exam. If ${C} asks for an interview, exam or records, I'll help you schedule it.`,
+    full:`${C} will do a full review: a phone interview and possibly an exam. It usually takes a few weeks, and I'll update you along the way.`,
+    gi:`No health questions, so approval just needs a complete application. I'll confirm once it's issued.`
+  }[u];
+  const draft = `Your first premium of ${prem} drafts ${draftTxt} and puts your policy in force, then on the ${day} of each month.`;
+  const docs = `Your policy arrives by email in a day or two, with a paper copy in 7–10 business days. Please read it over during your free-look period, and call me if it doesn't show up.`;
+  return status === "pending"
+    ? [decision, `Once you're approved, I'll call you with the good news.`, draft, docs]
+    : [draft, docs];
+}
+
+/* ---------- mortgage protection intros (build value for the plan they chose) ---------- */
+function mortgageIntro(t, riders, face, term, bene){
+  const F = face || B("","death benefit");
+  const permanent = !t.startsWith("term");
+  const living = riders.some(r => /terminal|critical|chronic|living|accelerated/i.test(r));
+  const out = [];
+  if (mplan === "payoff"){
+    const bal = num($("mBal").value), pct = $("mPct").value;
+    const balTxt = bal ? `<strong>${money(bal)}</strong> ` : "";
+    const share = {"100":`your entire ${balTxt}mortgage`, "75":`about three-quarters of your ${balTxt}mortgage`, "50":`about half of your ${balTxt}mortgage`}[pct] || `your ${balTxt}mortgage`;
+    out.push(`You chose the <strong>mortgage payoff</strong> option, and I think it's a great decision for your family. If something happens to you, ${bene} receives ${F} as a lump sum, generally income-tax-free, to pay off ${share}.`);
+    out.push(pct === "100"
+      ? `That means they'd own the home free and clear: no mortgage payment, no pressure to sell, and no worrying about keeping a roof over their heads while they grieve. The home you've worked for stays theirs.`
+      : pct === "" ? `That gives them the money to clear the mortgage, or most of it, so they can stay in the home instead of being forced to sell.`
+      : `That leaves them with a much smaller balance and a much smaller monthly payment, so staying in the home is realistic even on one income.`);
+    out.push(permanent
+      ? `And because this is permanent coverage, the protection never runs out, even after the mortgage is paid off, and you'll never have to requalify as you get older.`
+      : `We matched your ${term || B("","term")}-year term to your mortgage, so your family is protected for as long as there's a balance left to pay.`);
+  } else {
+    const m = monthsCovered();
+    out.push(`You chose our <strong>equity protection</strong> plan, and I want you to know exactly why it matters. When mortgage payments stop after a death, the bank typically gives the family about 90 days to catch up or sell. Without money set aside, many families end up in a rushed sale or even foreclosure, and the equity you've worked so hard to build goes right back to the bank.`);
+    out.push(`Your ${F} benefit gives ${bene} ${m ? `about <strong>${monthsPhrase(m)} of mortgage payments</strong>` : "a cushion of mortgage payments"}, which means time and options instead of pressure. They can keep the home while they get back on their feet, take their time and sell it for what it's really worth, or put the money toward the balance so the monthly payment drops to something they can afford.`);
+    out.push(permanent
+      ? `And because it's whole life coverage, this protection stays with you for life. Even after the house is paid off, it's there for your family, and you'll never have to requalify as you get older or if your health changes.`
+      : `It's in place for the full ${term || B("","term")} years, so your family is protected through the years that matter most.`);
+  }
+  if (living) out.push(`Your plan also includes living benefits. If you're diagnosed with a qualifying terminal, critical or chronic illness, you may be able to use part of your benefit while you're living, to help keep up with the house payments when you need it most.`);
+  return out;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const p = prod(), t = type(), u = uw();
+  const car = carrierName(), pn = productName();
+  const first = $("first").value.trim();
+  const faceRaw = money($("face").value, t==="term_dec");
+  const face = faceRaw ? `<strong>${faceRaw}</strong>` : "";
+  const premRaw = money($("prem").value, true);
+  const prem = premRaw ? `<strong>${premRaw}</strong>` : B("","premium");
+  const term = t.startsWith("term") ? ($("term").value.trim() ? esc($("term").value.trim()) : "") : "";
+  const bene = B($("bene").value, "beneficiary");
+  const draftTxt = $("draft").value ? `<strong>${esc(niceDate($("draft").value))}</strong>` : B("","first draft date");
+  const day = B($("day").value, "draft day");
+  const riders = [...document.querySelectorAll("#riderBox input:checked")].map(i => i.dataset.r);
+  const purpose = $("purpose").value;
+  const C_ = car ? esc(car) : B("","carrier");
+
+  const subj = status === "pending"
+    ? `Your ${car||"[carrier]"} application is submitted: here's what happens next`
+    : `You're approved! Your ${car||"[carrier]"} ${pn||"[product]"} policy details`;
+  $("subjOut").textContent = subj;
+
+  let h = `<p>Hi ${B(first,"first name")},</p>`;
+  h += status === "pending"
+    ? `<p>Thank you for taking the time with me today. I've submitted your application to ${C_}, and I wanted to put everything we went over in writing so you have it all in one place.</p>`
+    : `<p>Great news: ${C_} has approved your application! Here's a summary of your new coverage so you have it all in one place.</p>`;
+  if ($("note").value.trim()) h += `<p>${esc($("note").value.trim()).replace(/\n/g,"<br>")}</p>`;
+  $("mortBox").hidden = purpose !== "mortgage";
+  const mm = monthsCovered();
+  $("mMonths").value = mm ? monthsPhrase(mm) : "";
+  $("mortHint").textContent = mplan === "equity"
+    ? "Frame it as months of mortgage payments, not a dollar amount. Your intro explains the 90-day bank window and protecting the equity."
+    : "Your intro shows how much of the mortgage the benefit pays off and what that means for the family.";
+  if (purpose === "mortgage") mortgageIntro(t, riders, face, term, bene).forEach(x => h += `<p>${x}</p>`);
+  const why = {mortgage:"",
+    fe:`This coverage was set up so ${bene} won't have to pay for final expenses out of pocket.`,
+    income:`This coverage was set up to replace your income for ${bene} if something happens to you.`,
+    legacy:`This coverage was set up to leave a legacy for ${bene} while building cash value you can use during your lifetime.`}[purpose];
+  if (why) h += `<p>${why}</p>`;
+
+  h += `<h3>Your policy at a glance</h3><table>`;
+  const rows = [["Insurance company", C_],["Plan", B(pn,"product")],["Coverage type", esc(coverageLabel(t, $("term").value.trim()))],
+    [p.faceLbl ? "Monthly income benefit" : "Death benefit", face || B("", "amount")],["Monthly premium", prem]];
+  if ($("rclass").value.trim()) rows.push(["Rate class", esc($("rclass").value.trim())]);
+  if (purpose === "mortgage"){
+    if (mplan === "payoff"){
+      const bal = num($("mBal").value), pct = $("mPct").value;
+      rows.push(["Mortgage plan", "Mortgage payoff" + (pct ? ` (${pct}%` + (bal ? ` of your ${money(bal)} balance)` : ")") : (bal ? ` (${money(bal)} balance)` : ""))]);
+    } else {
+      const m = monthsCovered();
+      rows.push(["Mortgage plan", "Equity protection" + (m ? ` (about ${monthsPhrase(m)} of payments)` : "")]);
+    }
+  }
+  rows.push(["Beneficiary", bene],["First draft", draftTxt],["Ongoing draft", `${day} of each month`]);
+  if ($("polno").value.trim()) rows.push([status==="pending"?"Application number":"Policy number", esc($("polno").value.trim())]);
+  rows.forEach(r => h += `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`);
+  h += `</table>`;
+
+  h += `<h3>How your coverage works</h3>`;
+  benefitParas(t, p, face, term, bene).forEach(x => h += `<p>${x}</p>`);
+  if (p.extra) h += `<p>${esc(p.extra)}</p>`;
+  if (riders.length){ h += `<p>Your policy also includes:</p><ul>${riders.map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`; }
+
+  h += `<h3>What happens next</h3><ol>${nextSteps(u, car?esc(car):"", prem, draftTxt, day).map(s=>`<li>${s}</li>`).join("")}</ol>`;
+
+  const notes = [];
+  if ($("xSec").checked) notes.push(`I'm the only one handling your case. If anyone else calls about your policy, don't share any details. Call me instead.`);
+  if ($("xRepl").checked) notes.push(`Don't cancel your current coverage yet. I'll tell you when it's safe.`);
+  notes.push(`Keep funds available on draft day, and tell me before you change banks so your coverage never lapses.`);
+  if ($("xEmerg").checked) notes.push(`Reply with two emergency contacts (name and phone) so your family always knows this policy exists.`);
+  if ($("xCs").checked) notes.push(`${C_} customer service: ${B($("cs").value,"phone")}, or just call me and I'll handle it.`);
+  h += `<h3>A few important notes</h3><ul>${notes.map(n=>`<li>${n}</li>`).join("")}</ul>`;
+
+  if ($("xRef").checked) h += `<p>One last thing: if you know any friends, family or co-workers who need coverage or think they might be overpaying, send them my way. If I can get them a policy, we'll send you a ${B($("refAmt").value,"reward")} as a thank-you.</p>`;
+  h += `<p>Save my number in your phone so you always know it's me calling. If any questions come up, call or text me anytime.</p>`;
+  h += `<p class="sig">Talk soon,\n${B($("aName").value,"your name")}\n${B($("aTitle").value,"title")}${$("aAgency").value.trim()?"\n"+esc($("aAgency").value.trim()):""}\n${B($("aPhone").value,"phone")}\n${B($("aEmail").value,"email")}</p>`;
+  $("out").innerHTML = h;
+}
+
+/* ---------- copy ---------- */
+function toast(m){ $("toast").textContent = m; clearTimeout(toast.t); toast.t = setTimeout(()=>$("toast").textContent="", 2500); }
+function plainText(){
+  const el = $("out"); let out = [];
+  el.childNodes.forEach(n => {
+    if (n.tagName==="H3") out.push("\n" + n.textContent.toUpperCase());
+    else if (n.tagName==="TABLE") n.querySelectorAll("tr").forEach(r => out.push(r.cells[0].textContent + ": " + r.cells[1].textContent));
+    else if (n.tagName==="UL") n.querySelectorAll("li").forEach(li => out.push("• " + li.textContent));
+    else if (n.tagName==="OL") n.querySelectorAll("li").forEach((li,i) => out.push((i+1) + ". " + li.textContent));
+    else if (n.textContent.trim()) out.push(n.innerText || n.textContent);
+    if (n.tagName==="P") out.push("");
+  });
+  return out.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+function emailHtml(){
+  const c = $("out").cloneNode(true);
+  c.querySelectorAll(".blank").forEach(b => b.outerHTML = b.textContent);
+  c.querySelectorAll("h3").forEach(x => x.setAttribute("style","font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#1d5c4a;margin:20px 0 6px;"));
+  c.querySelectorAll("td").forEach((x,i) => x.setAttribute("style", "padding:3px 14px 3px 0;vertical-align:top;" + (i%2? "font-weight:bold;":"color:#555;")));
+  c.querySelectorAll(".sig").forEach(x => { x.innerHTML = x.innerHTML.replace(/\n/g,"<br>"); x.removeAttribute("class"); });
+  return `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222;">${c.innerHTML}</div>`;
+}
+$("copyBody").addEventListener("click", async () => {
+  const txt = plainText();
+  try {
+    if (window.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({"text/html": new Blob([emailHtml()],{type:"text/html"}), "text/plain": new Blob([txt],{type:"text/plain"})})]);
+    } else await navigator.clipboard.writeText(txt);
+    toast("Email copied. Paste it into Gmail.");
+  } catch(e) {
+    try { await navigator.clipboard.writeText(txt); toast("Email copied as plain text."); }
+    catch(e2){ const r = document.createRange(); r.selectNodeContents($("out")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Selected. Press Ctrl/Cmd+C to copy."); }
+  }
+});
+$("copySubj").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("subjOut").textContent); toast("Subject copied."); }
+  catch(e){ const r = document.createRange(); r.selectNodeContents($("subjOut")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Selected. Press Ctrl/Cmd+C to copy."); }
+});
+
+/* ---------- wiring + remembered signature ---------- */
+const SIG = ["aName","aTitle","aPhone","aEmail","aAgency","refAmt"];
+try { const s = JSON.parse(localStorage.getItem("appEmailSig")||"{}"); SIG.forEach(k => { if (s[k]) $(k).value = s[k]; }); } catch(e){}
+function saveSig(){ try { const s={}; SIG.forEach(k=>s[k]=$(k).value); localStorage.setItem("appEmailSig", JSON.stringify(s)); } catch(e){} }
+
+function setStatus(s){ status = s; $("st-pending").setAttribute("aria-pressed", s==="pending"); $("st-approved").setAttribute("aria-pressed", s==="approved"); render(); }
+$("st-pending").onclick = () => setStatus("pending");
+$("mp-payoff").onclick = () => { setPlan("payoff", true); render(); };
+$("mp-equity").onclick = () => { setPlan("equity", true); render(); };
+$("st-approved").onclick = () => setStatus("approved");
+$("carrier").addEventListener("change", () => { fillProducts(); onProduct(); });
+$("product").addEventListener("change", onProduct);
+$("cType").addEventListener("change", onProduct);
+$("xCs").addEventListener("change", () => { $("csLbl").hidden = !$("xCs").checked; render(); });
+$("f").addEventListener("input", e => { if (SIG.includes(e.target.id)) saveSig(); render(); });
+$("f").addEventListener("change", render);
+$("f").addEventListener("submit", e => e.preventDefault());
+
+/* ---------- fill from your deals (Deals & PNL data on this site) ---------- */
+if (!$("aName").value) $("aName").value = "Maddie Wald";
+if (!$("aTitle").value) $("aTitle").value = "Licensed Life Insurance Agent";
+if (!$("refAmt").value) $("refAmt").value = "$50 gift card";
+
+const CARRIER_MATCH = [
+  [/amicable|occidental|amam/, "American Amicable"], [/omaha|\bmoo\b|living promise/, "Mutual of Omaha"],
+  [/kansas|\bkcl\b/, "Kansas City Life"], [/sbli/, "SBLI"], [/banner|legal ?& ?general|quility/, "Quility Term Plus (Legal & General)"],
+  [/corebridge|\baig\b|american general/, "Corebridge (American General)"], [/transamerica/, "Transamerica"],
+  [/foresters/, "Foresters"], [/f ?& ?g|fidelity/, "F&G"], [/royal neighbors|\brna\b/, "Royal Neighbors of America"],
+  [/united home|\buhl\b/, "United Home Life"], [/american home|\bahl\b|patriot/, "American Home Life (Patriot Series)"],
+  [/liberty/, "Liberty Bankers"], [/baltimore/, "Baltimore Life"], [/cica|citizens/, "CICA Life"]
+];
+function carrierKey(s){ s = String(s||"").toLowerCase(); const m = CARRIER_MATCH.find(x => x[0].test(s)); return m ? m[1] : null; }
+function words(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(w => w.length > 1); }
+function productIndex(key, policy){
+  const ps = C[key].products, pw = words(policy), graded = /graded|modified|\bmwl\b|basic/i.test(policy||"");
+  let best = 0, bestScore = -1;
+  ps.forEach((p,i) => {
+    const nw = words(p.n); let s = nw.filter(w => pw.includes(w)).length;
+    if (graded === (p.t === "wl_graded")) s += 0.5;
+    if (/rop|return/i.test(policy||"") === /rop/i.test(p.n)) s += 0.25;
+    if (s > bestScore){ bestScore = s; best = i; }
+  });
+  return best;
+}
+function ordinal(n){ if (!n) return ""; const v = n % 100; return n + (v>=11&&v<=13 ? "th" : ({1:"st",2:"nd",3:"rd"}[n%10] || "th")); }
+function createdAt(d){ const id = String(d.id||""); const t = parseInt(id.slice(0, Math.max(0, id.length-5)), 36); return isNaN(t) ? 0 : t; }
+function draftDayOf(d){ if (d.draftDay) return d.draftDay; const m = /^\d{4}-\d{2}-(\d{2})$/.exec(d.draftDate || ""); return m ? parseInt(m[1],10) : null; }
+function fmtShort(s){ if (!s) return ""; const [y,m,d] = s.split("-").map(Number); return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+
+let DEALS = [];
+function applyDeal(d){
+  if (!d) return;
+  const key = carrierKey(d.carrier) || "Other carrier";
+  $("carrier").value = key; fillProducts();
+  if (key === "Other carrier"){ $("product").value = 0; $("cCarrier").value = d.carrier || ""; $("cProduct").value = d.policy || ""; }
+  else $("product").value = productIndex(key, d.policy);
+  const first = String(d.client||"").trim().split(/\s+/)[0] || "";
+  Object.entries({first: first, bene: d.beneficiary || "", face: d.face != null ? String(d.face) : "", prem: d.monthly != null ? String(d.monthly) : "",
+    draft: d.issuedDate || "", day: ordinal(draftDayOf(d)), polno: d.policyNum || "", rclass: "", note: "", mBal: "", mPay: ""}).forEach(([k,v]) => $(k).value = v);
+  mplanTouched = false;
+  onProduct();                                        // sets riders, plan default, term default
+  const tm = /\b(10|15|20|25|30|35|40)\s*(?:yr|year|-year)?/i.exec(d.policy || "");
+  if (tm && !$("termLbl").hidden) $("term").value = tm[1];
+  const p = prod();
+  const fe = /final|\bfe\b|burial/i.test((d.lead||"") + " " + (d.policy||"") + " " + p.n);
+  $("purpose").value = fe ? "fe" : "mortgage";
+  setStatus(d.status === "Issued" ? "approved" : "pending");
+  $("dealSrc").textContent = d.status ? "Status: " + d.status + (d.issuedDate ? "" : " · no effective date yet, so the first draft date is blank") : "";
+}
+function fillPicker(){
+  const sel = $("dealPick"); sel.innerHTML = "";
+  if (!DEALS.length){ sel.add(new Option("No deals found — open Deals & PNL and log in first", "")); return; }
+  DEALS.forEach(d => sel.add(new Option(`${d.client || "(no name)"} · ${d.carrier || "?"}${d.policy ? " " + d.policy : ""} · ${fmtShort(d.date)}${d.status ? " · " + d.status : ""}`, d.id)));
+  const want = new URLSearchParams(location.search).get("deal");
+  sel.value = DEALS.some(d => d.id === want) ? want : DEALS[0].id;
+  applyDeal(DEALS.find(d => d.id === sel.value));
+}
+$("dealPick").addEventListener("change", e => applyDeal(DEALS.find(d => d.id === e.target.value)));
+function useDeals(list, where){
+  DEALS = (list || []).filter(d => d && d.id).sort((a,b) => createdAt(b) - createdAt(a));
+  fillPicker();
+  if (DEALS.length && where) $("dealSrc").textContent = (where === "cloud" ? "Loaded from your account. " : "Loaded from this device. ") + $("dealSrc").textContent;
+}
+// 1) this device's copy (instant), 2) your account, if you're logged in on this site
+let local = null;
+try { local = JSON.parse(localStorage.getItem("insurance-pnl-v1") || "null"); } catch(e){}
+useDeals(local && local.deals, "local");
+(function(){
+  const cfg = { url: "https://wbrsgymqarqvybfcobzk.supabase.co", anonKey: "sb_publishable_i5bZOF3VsDkqzpLmhzN_fA_BN-4-Oei" };
+  const s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  s.onload = async () => {
+    try {
+      const sb = window.supabase.createClient(cfg.url, cfg.anonKey);
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      const { data } = await sb.from("pnl_state").select("data").eq("user_id", session.user.id).maybeSingle();
+      if (data && data.data && Array.isArray(data.data.deals)){
+        const keep = $("dealPick").value, before = DEALS.length;
+        useDeals(data.data.deals, "cloud");
+        if (keep && before && DEALS.some(d => d.id === keep) && keep !== $("dealPick").value){ $("dealPick").value = keep; applyDeal(DEALS.find(d => d.id === keep)); }
+      }
+    } catch(e){}
+  };
+  document.head.appendChild(s);
+})();
+if (!DEALS.length){ $("carrier").value = "Kansas City Life"; fillProducts(); onProduct(); }
+$("csLbl").hidden = !$("xCs").checked;
+render();
+</script>
+
+</body>
+</html>

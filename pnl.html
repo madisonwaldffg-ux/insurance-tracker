@@ -810,7 +810,7 @@
   <div class="card">
     <div class="card-head">
       <h2>Deals <span class="hint" id="dealCount"></span></h2>
-      <a class="btn secondary small email-tool" href="https://claude.ai/artifact/RHeR6jvVUxgKc3zHYgWe4u" target="_blank" rel="noopener" title="Write the client's follow-up email after an app — opens in a new tab">
+      <a class="btn secondary small email-tool" href="email.html" title="Write the client's follow-up email, filled in from your newest deal">
         <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>
         App Submitted Email
       </a>
@@ -1174,6 +1174,7 @@
         ["Phone", d.phone ? '<a href="' + telHref(d.phone) + '">' + esc(d.phone) + "</a>" : "&mdash;"],
         ["Email", d.email ? '<a href="mailto:' + esc(d.email) + '">' + esc(d.email) + "</a>" : "&mdash;"],
         ["Folder", safeUrl(d.folder) ? '<a href="' + esc(safeUrl(d.folder)) + '" target="_blank" rel="noopener">Open folder</a>' : "&mdash;"],
+        ["App email", '<a href="email.html?deal=' + encodeURIComponent(d.id) + '">Write the app submitted email</a>'],
         ["Referrals", d.referrals ? "Collected" : "&mdash;"],
         ["Notes", esc(d.notes) || "&mdash;"]
       ];
