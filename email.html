@@ -250,7 +250,11 @@ const C = {
  "SBLI": {products:[{n:"Term", t:"term", uw:"accel", terms:[10,15,20,25,30], note:"Accelerated UW; labs/APS for cause."}]},
  "Quility Term Plus (Legal & General)": {products:[{n:"Quility Term Plus", t:"term", uw:"accel", terms:[10,15,20,25,30], note:"~70% instant decisions. No table ratings."}]},
  "Banner Life": {products:[{n:"OPTerm", t:"term", uw:"accel", terms:[10,15,20,25,30,35,40], note:"Accelerated / full UW term."}]},
- "Corebridge (American General)": {products:[{n:"Term Life", t:"term", uw:"accel", terms:[10,15,20,25,30,35], note:"Automated UW with exam/APS by age and amount."}]},
+ "Corebridge (American General)": {products:[
+  {n:"SimpliNow Legacy Max", t:"wl", uw:"pos", riders:["Accelerated death benefit for terminal illness (no extra charge)","Accelerated death benefit for nursing home confinement (no extra charge)","Accidental death benefit rider"], extra:"Your premium is locked in and will never increase, and your required premium payments stop at or before age 95.", note:"Level final expense WL. Ages 50–80; $5k–$25k (50–60), to $30k (61–70), to $35k (71–80 non-smoker). Smokers 71–80: graded only. Instant decision at point of sale. 10-day free look."},
+  {n:"SimpliNow Legacy", t:"wl_graded", uw:"pos", graded:"If death is from natural causes during the first two policy years, the policy pays 110% of the premiums paid. If death is from an accident, the full face amount is paid", extra:"Your premium is locked in and will never increase, and your required premium payments stop at or before age 95.", note:"Graded final expense WL. Ages 50–80, $5k–$25k. 110% of premiums in years 1–2; accidental death pays in full. Instant decision. 30-day free look."},
+  {n:"Term Life", t:"term", uw:"accel", terms:[10,15,20,25,30,35], note:"Automated UW with exam/APS by age and amount."}
+ ]},
  "Transamerica": {products:[
   {n:"FE Express Solution", t:"wl", uw:"pos", riders:["Concierge Planning Rider (funeral concierge and legacy planning, no added cost)","Accelerated death benefit with nursing home benefit"], extra:"Your plan also includes Transamerica's Concierge Planning benefit at no extra cost, which gives your family funeral concierge help and legacy planning tools when they need them.", note:"Final expense WL, level benefit day one. Ages 18–85; $5k–$100k (ages 76–85 max $25k). Real-time decision. Nursing home rider not in CA/FL. Not in NY."},
   {n:"Graded FE Express Solution", t:"wl_graded", uw:"pos", graded:"If death is from natural causes during the first two policy years, the policy pays 110% of the premiums received. If death is from an accident, the full death benefit is paid", riders:["Concierge Planning Rider (funeral concierge and legacy planning, no added cost)"], extra:"Your plan also includes Transamerica's Concierge Planning benefit at no extra cost, which gives your family funeral concierge help and legacy planning tools when they need them.", note:"Graded WL, ages 18–80, $5k–$25k. 110% ROP in years 1–2; accidental death pays in full. Not in NY."},
@@ -569,7 +573,7 @@ if (!$("refAmt").value) $("refAmt").value = "$50 gift card";
 const CARRIER_MATCH = [
   [/amicable|occidental|amam/, "American Amicable"], [/omaha|\bmoo\b|living promise/, "Mutual of Omaha"],
   [/kansas|\bkcl\b/, "Kansas City Life"], [/sbli/, "SBLI"], [/banner|legal ?& ?general|quility/, "Quility Term Plus (Legal & General)"],
-  [/corebridge|\baig\b|american general/, "Corebridge (American General)"], [/transamerica/, "Transamerica"],
+  [/corebridge|\baig\b|american general|simplinow/, "Corebridge (American General)"], [/transamerica/, "Transamerica"],
   [/foresters/, "Foresters"], [/f ?& ?g|fidelity/, "F&G"], [/royal neighbors|\brna\b/, "Royal Neighbors of America"],
   [/united home|\buhl\b/, "United Home Life"], [/american home|\bahl\b|patriot/, "American Home Life (Patriot Series)"],
   [/liberty/, "Liberty Bankers"], [/baltimore/, "Baltimore Life"], [/cica|citizens/, "CICA Life"]
@@ -581,7 +585,8 @@ function productIndex(key, policy){
   let best = 0, bestScore = -1;
   ps.forEach((p,i) => {
     const nw = words(p.n); let s = nw.filter(w => pw.includes(w)).length;
-    if (graded === (p.t === "wl_graded")) s += 0.5;
+    s -= 0.3 * nw.filter(w => !pw.includes(w)).length;   // e.g. "Max" in the product but not on the deal
+    if (graded && p.t === "wl_graded") s += 0.5;
     if (/rop|return/i.test(policy||"") === /rop/i.test(p.n)) s += 0.25;
     if (s > bestScore){ bestScore = s; best = i; }
   });
