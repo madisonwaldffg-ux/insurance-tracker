@@ -914,6 +914,7 @@
 <script src="chargeback-rules.js?v=20261026b"></script>
 <script src="hub-chargebacks-ui.js?v=20261026b"></script>
 <script src="hub-payouts.js?v=20261026b"></script>
+<script src="hub-ghl.js?v=20261210a"></script>
 <script>
 (function () {
   "use strict";
@@ -3055,6 +3056,22 @@
     });
   }
 
+  // HighLevel -> deals (hub-ghl.js). New clients and stage changes sent by a
+  // HighLevel workflow are picked up after the cloud copy loads.
+  if (window.HubGHL) HubGHL.attach({
+    client: function () { return sb; },
+    userId: function () { return cloudUser && cloudUser.id; },
+    getState: function () { return state; },
+    save: save,
+    render: render,
+    uid: uid,
+    todayStr: todayStr,
+    normState: normState,
+    compLookup: compLookup,
+    getSetting: getSetting,
+    onChargeback: function (id) { if (window.HubCBUI) window.HubCBUI.autoLog(id); }
+  });
+
   /* ---------- cloud sync (optional) ---------- */
 
   var CLOUD_TABLE = "pnl_state";
@@ -3218,7 +3235,7 @@
     // a hardcoded header -- see hub-branding.js. Null for anyone unbranded.
     if (window.HubBranding) HubBranding.fetch(sb).then(HubBranding.apply);
     setSyncPill("Loading…", "saving");
-    cloudPull().catch(function () { setSyncPill("Sync error", "err"); }).then(function () { afterBoot(); fetchActivity(); loadMembership(); });
+    cloudPull().catch(function () { setSyncPill("Sync error", "err"); }).then(function () { afterBoot(); fetchActivity(); loadMembership(); if (window.HubGHL) HubGHL.sync(true); });
   }
 
   // Only an explicit "Log out" click clears this device. A sign-out forced by the
